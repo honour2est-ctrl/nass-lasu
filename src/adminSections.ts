@@ -51,7 +51,7 @@ export interface AdminSection {
 // ----------------------------------------------------------------------------
 // Reusable option lists
 // ----------------------------------------------------------------------------
-const DEPARTMENT_OPTIONS = [
+export const DEPARTMENT_OPTIONS = [
   'Department of Biochemistry',
   'Department of Botany',
   'Department of Chemistry',
@@ -63,7 +63,7 @@ const DEPARTMENT_OPTIONS = [
   'Department of Zoology and Environment Biology',
 ];
 
-const LEVEL_OPTIONS = ['100 Level', '200 Level', '300 Level', '400 Level'];
+export const LEVEL_OPTIONS = ['100 Level', '200 Level', '300 Level', '400 Level'];
 const SEMESTER_OPTIONS = ['First Semester', 'Second Semester'];
 
 // A stable content key is used in code (see App.tsx) to look up specific
@@ -127,14 +127,38 @@ export const BUILT_IN_SECTIONS: AdminSection[] = [
     fields: [
       { key: 'name', label: 'Brand Name', type: 'text', required: true },
       { key: 'owner', label: 'Owner', type: 'text', required: true },
-      { key: 'category', label: 'Category', type: 'text', required: true },
+      { key: 'category', label: 'Category (use the same word for the same kind of business, e.g. Food, Fashion, Tech, Services)', type: 'text', required: true },
+      { key: 'productName', label: 'Main product or service (shown on the card and in the WhatsApp order message)', type: 'text', placeholder: 'e.g. Jollof rice pack' },
       { key: 'description', label: 'Description', type: 'textarea', required: true },
       { key: 'contact', label: 'Contact Number', type: 'text' },
-      { key: 'whatsappNumber', label: 'WhatsApp Number', type: 'text', required: true },
-      { key: 'price', label: 'Price', type: 'text' },
+      { key: 'whatsappNumber', label: 'WhatsApp Number (e.g. 08012345678)', type: 'text', required: true },
+      { key: 'price', label: 'Price (e.g. ₦2,500 or From ₦1,500)', type: 'text' },
       { key: 'website', label: 'Website', type: 'url' },
       { key: 'imageUrl', label: 'Brand Image', type: 'image', required: true },
       { key: 'productImageUrl', label: 'Product Image', type: 'image' },
+      { key: 'verified', label: 'Verified student seller? (choose Verified only after you have confirmed they are a LASU student)', type: 'select', options: ['Not verified', 'Verified'] },
+      { key: 'status', label: 'Visibility on the marketplace (choose Hidden to keep a listing off the site while you finish it)', type: 'select', options: ['Published', 'Hidden'] },
+    ],
+  },
+  {
+    key: 'sellerApplications',
+    label: 'Seller Applications',
+    collection: 'sellerApplications',
+    titleField: 'brandName',
+    subtitleField: 'status',
+    fields: [
+      { key: 'status', label: 'Status', type: 'select', options: ['Pending', 'Approved', 'Rejected'] },
+      { key: 'brandName', label: 'Brand Name', type: 'text', required: true },
+      { key: 'ownerName', label: 'Owner', type: 'text', required: true },
+      { key: 'category', label: 'Category', type: 'text' },
+      { key: 'productName', label: 'Main product or service', type: 'text' },
+      { key: 'price', label: 'Price', type: 'text' },
+      { key: 'description', label: 'Description', type: 'textarea' },
+      { key: 'whatsappNumber', label: 'WhatsApp Number', type: 'text' },
+      { key: 'website', label: 'Website', type: 'text' },
+      { key: 'department', label: 'Department', type: 'text' },
+      { key: 'level', label: 'Level', type: 'text' },
+      { key: 'matricNo', label: 'Matric Number', type: 'text' },
     ],
   },
   {
