@@ -470,6 +470,14 @@ const SPONSORS_SECTION: AdminSection = {
 // MAIN ADMIN PANEL
 // ============================================================================
 
+// ---- Seller applications: newest pending ones first ----
+const timeOf = (v: any): number =>
+  typeof v?.toMillis === 'function' ? v.toMillis() : typeof v === 'string' ? Date.parse(v) || 0 : v?.seconds ? v.seconds * 1000 : 0;
+const pendingFirst = (a: any, b: any): number => {
+  const rank = (x: any) => (x.status === 'Pending' || !x.status ? 0 : 1);
+  return rank(a) - rank(b) || timeOf(b.createdAt) - timeOf(a.createdAt);
+};
+
 export const AdminPanel = () => {
   const [user, setUser] = useState<any>(null);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -759,8 +767,8 @@ export const AdminPanel = () => {
 
   const filteredData = useMemo(() => {
     const base = !search.trim() ? data : data.filter((item) => Object.values(item).some((v) => typeof v === 'string' && v.toLowerCase().includes(search.toLowerCase())));
-    return [...base].sort(sortByOrder);
-  }, [data, search]);
+    return [...base].sort(activeSectionKey === 'sellerApplications' ? pendingFirst : sortByOrder);
+  }, [data, search, activeSectionKey]);
 
   const handleAddItem = () => setEditingItem(blankItemFor(activeSection));
   const handleEdit = (item: any) => setEditingItem(item);
@@ -777,6 +785,47 @@ export const AdminPanel = () => {
     } catch (err: any) {
       console.error('Error saving item:', err);
       setSaveError(err?.message || 'Failed to save item.');
+    }
+  };
+
+  // ---- Seller applications ----
+  // Approving makes a HIDDEN listing in Student Brands; you then add photos, set Verified, and choose Published.
+  const handleApproveApplication = async (item: any) => {
+    if (!window.confirm(`Create a hidden marketplace listing for "${item.brandName}"?\n\nYou can then add photos and publish it from Student Brands.`)) return;
+    try {
+      await addDoc(collection(db, 'studentBrands'), {
+        name: item.brandName || '',
+        owner: item.ownerName || '',
+        category: item.category || '',
+        productName: item.productName || '',
+        price: item.price || '',
+        description: item.description || '',
+        whatsappNumber: item.whatsappNumber || '',
+        contact: '',
+        website: item.website || '',
+        imageUrl: '',
+        productImageUrl: '',
+        verified: 'Not verified',
+        status: 'Hidden',
+        order: 0,
+        fromApplication: item.id,
+        createdAt: new Date().toISOString(),
+      });
+      await updateDoc(doc(db, 'sellerApplications', item.id), { status: 'Approved' });
+      window.alert('Done. The listing was created and is hidden.\n\nNext: open Student Brands, add photos, set Verified if you have confirmed they are a LASU student, then set Visibility to Published.');
+    } catch (err) {
+      console.error('Approve application failed:', err);
+      window.alert('Sorry, the listing could not be created. Please try again.');
+    }
+  };
+
+  const handleRejectApplication = async (item: any) => {
+    if (!window.confirm(`Reject the application from "${item.brandName}"?`)) return;
+    try {
+      await updateDoc(doc(db, 'sellerApplications', item.id), { status: 'Rejected' });
+    } catch (err) {
+      console.error('Reject application failed:', err);
+      window.alert('Sorry, that could not be saved. Please try again.');
     }
   };
 
@@ -1167,6 +1216,26 @@ export const AdminPanel = () => {
                       {item.status === 'Hidden' && <span className="inline-block mb-1 px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold uppercase tracking-wider">Hidden on site</span>}
                       {subtitle && <p className="text-xs text-yellow-400 font-semibold mb-1 truncate">{subtitle}</p>}
                       {item.bio && <p className="text-[11px] text-slate-400 line-clamp-2 leading-relaxed">{item.bio}</p>}
+                      {activeSectionKey === 'sellerApplications' && (
+                        <div className="mt-2 space-y-1.5">
+                          <p className="text-[11px] text-slate-300 leading-relaxed">{[item.ownerName, item.category, item.productName].filter(Boolean).join(' · ')}</p>
+                          <p className="text-[11px] text-slate-400">
+                            WhatsApp: <span className="text-slate-200">{item.whatsappNumber}</span> · {item.department} · {item.level}{item.matricNo ? ` · ${item.matricNo}` : ''}
+                          </p>
+                          {item.description && <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">{item.description}</p>}
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
+                              item.status === 'Approved' ? 'bg-emerald-500/20 text-emerald-300' : item.status === 'Rejected' ? 'bg-red-500/20 text-red-300' : 'bg-yellow-400/20 text-yellow-300'
+                            }`}>{item.status || 'Pending'}</span>
+                            {item.status !== 'Approved' && (
+                              <button onClick={() => handleApproveApplication(item)} className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold">Approve and create listing</button>
+                            )}
+                            {(item.status === 'Pending' || !item.status) && (
+                              <button onClick={() => handleRejectApplication(item)} className="px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-300 text-[11px] font-bold">Reject</button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <div className="flex gap-2 shrink-0">
                       <button onClick={() => handleEdit(item)} className="text-blue-400 hover:text-blue-300 p-2 bg-blue-400/10 rounded-lg transition-colors"><Edit size={16} /></button>
