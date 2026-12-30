@@ -64,6 +64,7 @@ export const DEPARTMENT_OPTIONS = [
 ];
 
 export const LEVEL_OPTIONS = ['100 Level', '200 Level', '300 Level', '400 Level'];
+export const SPORT_OPTIONS = ['Football', 'Basketball', 'Track & Field', 'Indoor Games', 'Other'];
 const SEMESTER_OPTIONS = ['First Semester', 'Second Semester'];
 
 // A stable content key is used in code (see App.tsx) to look up specific
@@ -212,6 +213,19 @@ export const BUILT_IN_SECTIONS: AdminSection[] = [
     fields: [
       { key: 'imageUrl', label: 'Photo (landscape photos work best)', type: 'image', required: true },
       { key: 'caption', label: 'Short description (for you to recognise it, and for screen readers)', type: 'text', placeholder: 'e.g. Faculty of Science Relaxation Center' },
+    ],
+  },
+  {
+    key: 'sportsPhotos',
+    label: 'Sports Photos',
+    collection: 'sportsPhotos',
+    titleField: 'caption',
+    subtitleField: 'sport',
+    fields: [
+      { key: 'imageUrl', label: 'Photo', type: 'image', required: true },
+      { key: 'caption', label: 'Short caption (optional)', type: 'text', placeholder: 'e.g. Chemistry vs Physics, final whistle' },
+      { key: 'sport', label: 'Sport', type: 'select', options: SPORT_OPTIONS },
+      { key: 'event', label: 'Event (optional)', type: 'text', placeholder: "e.g. Dean's Cup 2026" },
     ],
   },
   {
