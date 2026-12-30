@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { motion, AnimatePresence } from 'motion/react';
-import { AdminField, AdminSection, BUILT_IN_SECTIONS, blankItemFor, withOrderField, sortByOrder } from '../adminSections';
+import { AdminField, AdminSection, BUILT_IN_SECTIONS, blankItemFor, withOrderField, sortByOrder, SPORT_OPTIONS } from '../adminSections';
 import { isAuthorizedAdmin, isLimitedOfficer as isLimitedOfficerEmail } from '../adminAuth';
 
 // ============================================================================
@@ -208,7 +208,7 @@ const HeroPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) =>
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  const handleBatchUpload = async (fileList: FileList | null) => {
+  const handleBatchUpload = async (fileList: File[] | null) => {
     if (!fileList?.length) return;
 
     const files = Array.from(fileList).filter((file) => file.type.startsWith('image/'));
@@ -275,7 +275,8 @@ const HeroPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) =>
           disabled={isUploading}
           className="hidden"
           onChange={(event) => {
-            const selectedFiles = event.target.files;
+            // copy the chosen photos BEFORE clearing the box (in Chrome, clearing the box also empties the list)
+            const selectedFiles = Array.from(event.target.files ?? []);
             event.target.value = '';
             void handleBatchUpload(selectedFiles);
           }}
@@ -299,6 +300,133 @@ const HeroPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) =>
 
       {success && <p className="mt-3 text-xs font-bold text-green-400">{success}</p>}
       {error && <p className="mt-3 text-xs font-bold text-red-400">{error}</p>}
+    </div>
+  );
+};
+
+// ============================================================================
+// Sports Photos: upload many photos at once. Everything in one batch gets the sport (and optional
+// event) chosen above the button. Each photo becomes one record in the sportsPhotos collection.
+// ============================================================================
+const SportsPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) => {
+  const [sport, setSport] = useState<string>(SPORT_OPTIONS[0]);
+  const [eventName, setEventName] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [progress, setProgress] = useState({ current: 0, total: 0 });
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const handleBatchUpload = async (fileList: File[] | null) => {
+    if (!fileList?.length) return;
+
+    const files = Array.from(fileList).filter((file) => file.type.startsWith('image/') && file.size <= 25 * 1024 * 1024);
+    if (!files.length) {
+      setError('Please select photos (JPG, PNG or WebP), up to 25 MB each.');
+      return;
+    }
+
+    setIsUploading(true);
+    setError('');
+    setSuccess('');
+    setProgress({ current: 0, total: files.length });
+
+    let uploaded = 0;
+    const failures: string[] = [];
+
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index];
+      try {
+        const imageUrl = await uploadFile(file);
+        const caption = file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').trim();
+
+        await addDoc(collection(db, 'sportsPhotos'), {
+          imageUrl,
+          caption,
+          sport,
+          event: eventName.trim(),
+          createdAt: new Date().toISOString(),
+        });
+        uploaded++;
+      } catch (uploadError) {
+        console.error(`Failed to upload sports photo: ${file.name}`, uploadError);
+        failures.push(file.name);
+      } finally {
+        setProgress({ current: index + 1, total: files.length });
+      }
+    }
+
+    if (uploaded) {
+      setSuccess(`${uploaded} of ${files.length} photo(s) added to ${sport}.`);
+    }
+    if (failures.length) {
+      setError(`${failures.length} photo(s) failed: ${failures.join(', ')}. You can select them again to retry.`);
+    }
+
+    setIsUploading(false);
+  };
+
+  const field = 'rounded-xl px-3 py-2.5 text-xs bg-slate-800 border border-white/10 text-white focus:outline-none focus:ring-2 focus:ring-yellow-400/50';
+
+  return (
+    <div className={`mb-6 p-5 rounded-2xl border ${highContrast ? 'bg-black border-white' : 'bg-slate-900/80 border-yellow-400/30'}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <ImageIcon size={18} className="text-yellow-400" />
+        <h4 className="text-sm font-bold text-white">Batch Upload Sports Photos</h4>
+      </div>
+      <p className="text-xs text-slate-400 mb-4">
+        Choose the sport first, then select as many photos as you like. Every photo in this batch gets that sport (and the event name, if you type one).
+        The photo's file name becomes its caption, and you can edit it afterwards.
+      </p>
+
+      <div className="grid sm:grid-cols-2 gap-3 mb-4">
+        <label className="block">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sport</span>
+          <select aria-label="Sport for this batch" value={sport} disabled={isUploading} onChange={(e) => setSport(e.target.value)} className={`w-full ${field}`}>
+            {SPORT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </label>
+        <label className="block">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Event (optional)</span>
+          <input aria-label="Event for this batch" value={eventName} disabled={isUploading} onChange={(e) => setEventName(e.target.value)} maxLength={80} placeholder="e.g. Dean's Cup 2026" className={`w-full ${field}`} />
+        </label>
+      </div>
+
+      <label className={`inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold cursor-pointer transition-colors ${isUploading ? 'bg-slate-700 text-slate-300 cursor-not-allowed' : 'bg-yellow-400 hover:bg-yellow-300 text-slate-900'}`}>
+        {isUploading ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+        {isUploading ? `Uploading ${progress.current}/${progress.total}...` : 'Choose Multiple Photos'}
+        <input
+          id="sports-bulk-upload"
+          type="file"
+          accept="image/*"
+          multiple
+          disabled={isUploading}
+          className="hidden"
+          onChange={(event) => {
+            // copy the chosen photos BEFORE clearing the box (in Chrome, clearing the box also empties the list)
+            const selectedFiles = Array.from(event.target.files ?? []);
+            event.target.value = '';
+            void handleBatchUpload(selectedFiles);
+          }}
+        />
+      </label>
+
+      {isUploading && (
+        <div className="mt-4">
+          <div className="flex justify-between text-[11px] text-slate-400 mb-1">
+            <span>Upload progress</span>
+            <span>{progress.current} / {progress.total}</span>
+          </div>
+          <div className="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className="h-full bg-yellow-400 transition-all duration-300"
+              style={{ width: `${progress.total ? (progress.current / progress.total) * 100 : 0}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      {success && <p role="status" className="mt-3 text-xs font-bold text-green-400">{success}</p>}
+      {error && <p role="alert" className="mt-3 text-xs font-bold text-red-400">{error}</p>}
     </div>
   );
 };
@@ -996,6 +1124,11 @@ export const AdminPanel = () => {
       {/* Dedicated multi-image uploader for the Hero Photos collection */}
       {activeSectionKey === 'heroPhotos' && !isLimitedOfficer && (
         <HeroPhotosBatchUploader highContrast={highContrast} />
+      )}
+
+      {/* Dedicated multi-image uploader for Sports Photos */}
+      {activeSectionKey === 'sportsPhotos' && !isLimitedOfficer && (
+        <SportsPhotosBatchUploader highContrast={highContrast} />
       )}
 
       {/* News Flash Bulletin & Marquee Editor (Visible on Site Content Tab) */}
