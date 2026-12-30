@@ -13,6 +13,8 @@ import { MobileNav, scrollToSection } from './components/MobileNav';
 import { EmergencySheet, EmergencyButton } from './components/EmergencySheet';
 import { QuickTiles } from './components/QuickTiles';
 import { HeroBackdrop } from './components/HeroBackdrop';
+import { Marketplace } from './components/Marketplace';
+import { SportsGallery } from './components/SportsGallery';
 import { ShowMoreButton } from './components/ShowMoreButton';
 import { ShareButton } from './components/ShareButton';
 import { initAnalytics, track } from './lib/analytics';
@@ -818,6 +820,7 @@ export default function App() {
   
   const [partnersData, setPartnersData] = useState<any[]>([]);
   const [sponsorsData, setSponsorsData] = useState<any[]>([]);
+  const [sportsPhotosData, setSportsPhotosData] = useState<any[]>([]);
   const [heroPhotosData, setHeroPhotosData] = useState<any[]>([]);
 
   const [lastViewedResources, setLastViewedResources] = useState<any[]>(() => {
@@ -893,6 +896,7 @@ export default function App() {
     studentBrands: () => listen('studentBrands', 'studentBrands', setStudentBrandsData),
     partners: () => listen('partners', 'partners', setPartnersData),
     sponsors: () => listen('sponsors', 'sponsors', setSponsorsData),
+    sportsPhotos: () => listen('sportsPhotos', 'sportsPhotos', setSportsPhotosData),
     heroPhotos: () => listen('heroPhotos', 'heroPhotos', setHeroPhotosData),
     newsFlash: () => listen('newsFlash', 'newsFlash', setNewsPosts),
     landmarks: () => listen('landmarks', 'landmarks', setLandmarksData, INITIAL_LANDMARKS_DATA),
@@ -908,6 +912,7 @@ export default function App() {
     brands: ['studentBrands'],
     partners: ['partners'],
     sponsors: ['sponsors'],
+    sports: ['sportsPhotos'],
     news: ['newsFlash'],
     admin: ['landmarks'],
     landmarks: ['landmarks'],
@@ -992,6 +997,7 @@ export default function App() {
   // The hero photos are the first thing visitors see, so they load straight away
   useEffect(() => {
     feedStarters.heroPhotos();
+    if (window.location.hash.startsWith('#brand-')) feedStarters.studentBrands(); // shared brand link: load the marketplace now
   }, []);
 
   // Stop every feed when the page closes
@@ -2201,58 +2207,7 @@ export default function App() {
             </div>
           </section>
 
-<section id="brands" className="px-4 max-w-7xl mx-auto w-full relative">
-            <div className="text-center mb-10">
-              <h2 className={`font-space-grotesk text-3xl md:text-5xl font-extrabold mb-4 bg-gradient-to-r ${isDarkMode ? 'from-white to-yellow-400' : 'from-slate-900 to-yellow-600'} bg-clip-text text-transparent uppercase tracking-tight`}>
-                NASS LASU ONLINE MARKETPLACE
-              </h2>
-              <p className={`text-sm md:text-base leading-relaxed max-w-3xl mx-auto ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                NASS LASU is committed to empowering student-owned businesses by providing visibility and promotional opportunities through the faculty website. By showcasing student brands, products, and services on this platform, we aim to increase their reach, enhance brand awareness, and drive sales. This initiative reflects our dedication to fostering innovation, entrepreneurship, and economic growth within the student community, ensuring that student entrepreneurs have the support they need to thrive.
-              </p>
-            </div>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {studentBrandsData.map((brand) => (
-                <div key={brand.id} className={`group relative rounded-3xl border overflow-hidden transition-all flex flex-col ${isDarkMode ? 'bg-white/5 border-white/10 hover:border-yellow-400/50' : 'bg-white border-slate-200 hover:border-yellow-500 shadow-md'}`}>
-                  <div className="aspect-[4/3] overflow-hidden relative">
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/20 to-transparent z-10 opacity-90" />
-                    <img referrerPolicy="no-referrer" src={brand.imageUrl || undefined} alt={brand.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" loading="lazy" decoding="async" />
-                    <div className="absolute bottom-4 left-4 right-4 z-20 flex gap-4 items-end">
-                      {brand.productImageUrl && (
-                        <div className="w-16 h-16 rounded-lg overflow-hidden border-2 border-white/20 shrink-0 shadow-lg">
-                           <img referrerPolicy="no-referrer" src={brand.productImageUrl || undefined} alt={`${brand.name} product`} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                        </div>
-                      )}
-                      <div>
-                        <div className="inline-block px-3 py-1 mb-2 bg-yellow-400/20 border border-yellow-400/30 text-yellow-400 text-[10px] font-bold uppercase tracking-widest rounded md:backdrop-blur-md">
-                          {brand.category}
-                        </div>
-                        <h4 className="text-xl font-bold text-white tracking-tight">{brand.name}</h4>
-                        <p className="text-xs text-slate-200 font-medium">Owned by: <span className="text-yellow-400">{brand.owner}</span></p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="p-6 flex flex-col flex-1">
-                    <p className={`text-sm mb-4 leading-relaxed line-clamp-3 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>{brand.description}</p>
-                    {brand.price && (
-                      <p className={`text-sm font-bold mb-4 ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>Price: <span className="text-yellow-500 font-mono">{brand.price}</span></p>
-                    )}
-                    <div className="mt-auto space-y-3">
-                      {brand.website && (
-                        <a href={brand.website} target="_blank" rel="noopener noreferrer" className={`block w-full text-center py-2 border rounded-xl text-sm font-bold transition-colors ${isDarkMode ? 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-700'}`}>
-                          Visit Website
-                        </a>
-                      )}
-                      {brand.whatsappNumber && (
-                        <a href={`https://wa.me/${brand.whatsappNumber}?text=Hello%20${encodeURIComponent(brand.name || '')}%2C%20I%20saw%20your%20brand%20on%20the%20NASS%20LASU%20Online%20Marketplace%20and%20I%20would%20like%20to%20place%20an%20order.`} target="_blank" rel="noopener noreferrer" className="block w-full text-center py-2 bg-green-500/20 hover:bg-green-500/30 border border-green-500/30 text-green-400 rounded-xl text-sm font-bold transition-colors">
-                          Place an Order (WhatsApp)
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+<Marketplace brands={studentBrandsData} ready={!!dataReady.studentBrands} isDarkMode={isDarkMode} />
 
           {/* PARTNERS SECTION */}
           <section id="partners" className="px-4 max-w-7xl mx-auto w-full">
@@ -2647,6 +2602,13 @@ export default function App() {
                 </div>
               ))}
             </div>
+
+            <SportsGallery
+              photos={sportsPhotosData}
+              ready={!!dataReady.sportsPhotos}
+              isDarkMode={isDarkMode}
+              onOpen={(images, title) => setSelectedEventGallery({ title, images })}
+            />
 
             <div className={`p-8 md:p-12 rounded-3xl border text-center md:backdrop-blur-2xl relative overflow-hidden shadow-2xl ${
               isDarkMode 
