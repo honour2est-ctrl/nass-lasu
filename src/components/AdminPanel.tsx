@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { motion, AnimatePresence } from 'motion/react';
-import { AdminField, AdminSection, BUILT_IN_SECTIONS, blankItemFor, withOrderField, sortByOrder, SPORT_OPTIONS } from '../adminSections';
+import { AdminField, AdminSection, BUILT_IN_SECTIONS, blankItemFor, withOrderField, sortByOrder } from '../adminSections';
 import { isAuthorizedAdmin, isLimitedOfficer as isLimitedOfficerEmail } from '../adminAuth';
 
 // ============================================================================
@@ -308,8 +308,11 @@ const HeroPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) =>
 // Sports Photos: upload many photos at once. Everything in one batch gets the sport (and optional
 // event) chosen above the button. Each photo becomes one record in the sportsPhotos collection.
 // ============================================================================
+// Same list as SPORT_OPTIONS in adminSections.ts (kept here so this file never depends on that file being updated first)
+const SPORT_CHOICES = ['Football', 'Basketball', 'Track & Field', 'Indoor Games', 'Other'];
+
 const SportsPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) => {
-  const [sport, setSport] = useState<string>(SPORT_OPTIONS[0]);
+  const [sport, setSport] = useState<string>(SPORT_CHOICES[0]);
   const [eventName, setEventName] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
@@ -382,7 +385,7 @@ const SportsPhotosBatchUploader = ({ highContrast }: { highContrast: boolean }) 
         <label className="block">
           <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Sport</span>
           <select aria-label="Sport for this batch" value={sport} disabled={isUploading} onChange={(e) => setSport(e.target.value)} className={`w-full ${field}`}>
-            {SPORT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+            {SPORT_CHOICES.map((o) => <option key={o} value={o}>{o}</option>)}
           </select>
         </label>
         <label className="block">
